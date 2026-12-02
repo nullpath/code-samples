@@ -42,28 +42,27 @@ namespace CoreUtility {
             var request = _request.Value;
             
             bool isEntry = request.EntryCondition.Invoke();
-            bool isOverTime = _time > request.RequestingTime.Invoke();
+            bool isOverTime = _time > (request.RequestingTime?.Invoke() ?? RequestData.DefaultTime);
 
             if (isOverTime) {
                 request.Failed?.Invoke();
-                
+
                 _request = null;
+                _time = 0f;
             }
             else if (isEntry) {
-                _event?.End?.Invoke();
                 request.Success?.Invoke();
-                
-                _event = request.Events.CheckSelf();
-                
+                StartEvent(request.Events);
+
                 // Check for others do their entry
                 while (_queue.Count > 0)
                 {
                     var queueReq = _queue.Peek();
                     if (!queueReq.EntryCondition.Invoke())
                         break;
-                    
+
                     queueReq.Success?.Invoke();
-                    _event = _queue.Dequeue().Events.CheckSelf();
+                    StartEvent(_queue.Dequeue().Events);
                 }
 
                 _request = null;
@@ -72,18 +71,27 @@ namespace CoreUtility {
             }
         }
         
+        void StartEvent(Events events) {
+            _event?.End?.Invoke();
+            _event = events.CheckSelf();
+        }
+
         void TickEvent() {
             var e = _event!.Value;
-                
-            float callbacksTime = e.CallbacksTime.Invoke();
-            float clampedTime = Mathf.Clamp(_eventTime, 0, callbacksTime);
-            float progress = clampedTime / callbacksTime;
-            
-            if (e.Until != null && !e.Until.Invoke()) 
+
+            float callbacksTime = GetCallbacksTime(e);
+            float progress = GetProgress(callbacksTime);
+
+            if (e.Until != null && !e.Until.Invoke()) {
                 EndState();
-            else if(_eventTime > callbacksTime) 
+                return;
+            }
+
+            if (_eventTime > callbacksTime) {
                 EndState();
-            
+                return;
+            }
+
             e.Tick?.Invoke(progress);
 
             return;
@@ -91,24 +99,32 @@ namespace CoreUtility {
             void EndState() {
                 e.Tick?.Invoke(progress);
                 e.TickFixed?.Invoke(progress);
+                e.Complete?.Invoke();
                 e.End?.Invoke();
-                    
+
                 _event = null;
             }
         }
 
         public void TickFixed() {
-            if (!_event.HasValue) 
+            if (!_event.HasValue)
                 OnEmptyFixedTick?.Invoke();
-            
+
             if (_event.HasValue) {
                 var e = _event.Value;
 
-                float callbacksTime = e.CallbacksTime.Invoke();
-                float clampedTime = Mathf.Clamp(_eventTime, 0f, callbacksTime);
-                float progress = clampedTime / callbacksTime;
+                float progress = GetProgress(GetCallbacksTime(e));
                 e.TickFixed?.Invoke(progress);
             }
+        }
+
+        static float GetCallbacksTime(Events e) => e.CallbacksTime?.Invoke() ?? Events.DefaultTime;
+
+        float GetProgress(float callbacksTime) {
+            if (callbacksTime <= 0f)
+                return 1f;
+
+            return Mathf.Clamp(_eventTime, 0f, callbacksTime) / callbacksTime;
         }
         
         void RunRequests(params RequestData[] requests) {

@@ -25,22 +25,12 @@ namespace Player.Controller
         [Tooltip("Maximum surface slope (in degrees) still treated as ground. Steeper surfaces count as walls or ceilings.")]
         [SerializeField] internal float MaxGroundAngle = 45f;
 
-        internal float GravityStrength { get; private set; }
-        internal float GravityScale { get; private set; }
-        internal float GravityJumpFall { get; private set; }
-        internal float GravityJumpCutFall { get; private set; }
-        internal float JumpForce { get; private set; }
-        internal float GroundNormalMinY { get; private set; }
+        internal float GravityStrength => -(2 * JumpHeight) / (JumpTimeToApex * JumpTimeToApex);
+        internal float GravityScale => GravityStrength / Physics.gravity.y;
+        internal float GravityJumpFall => GravityScale * JumpFall;
+        internal float GravityJumpCutFall => GravityScale * JumpCutFall;
 
-        void OnValidate()
-        {
-            GravityStrength = -(2 * JumpHeight) / (JumpTimeToApex * JumpTimeToApex);
-            GravityScale = GravityStrength / Physics.gravity.y;
-            GravityJumpFall = GravityScale * JumpFall;
-            GravityJumpCutFall = GravityScale * JumpCutFall;
-
-            JumpForce = Mathf.Sqrt(2 * JumpHeight * Mathf.Abs(GravityStrength));
-            GroundNormalMinY = Mathf.Cos(MaxGroundAngle * Mathf.Deg2Rad);
-        }
+        internal float JumpForce => Mathf.Sqrt(2 * JumpHeight * Mathf.Abs(GravityStrength));
+        internal float GroundNormalMinY => Mathf.Cos(MaxGroundAngle * Mathf.Deg2Rad);
     }
 }

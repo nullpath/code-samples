@@ -140,11 +140,13 @@ namespace ConfigInjector
         /// </summary>
         static string ConvertToResourcePath(string assetPath)
         {
-            const string resourcesMarker = "Resources/";
-            int index = assetPath.IndexOf(resourcesMarker, StringComparison.Ordinal);
-            if (index < 0) return string.Empty;
+            const string resourcesFolder = "Resources";
+            string[] segments = assetPath.Replace('\\', '/').TrimEnd('/').Split('/');
 
-            return assetPath.Substring(index + resourcesMarker.Length);
+            int index = Array.LastIndexOf(segments, resourcesFolder);
+            if (index < 0) return null;
+
+            return string.Join("/", segments, index + 1, segments.Length - index - 1);
         }
     }
 }

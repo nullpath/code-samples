@@ -31,7 +31,13 @@ namespace Player.Controller
         internal void Tick(float deltaTime)
         {
             if (!IsGrounded)
+            {
+                bool coyoteExpired = CoyoteTimer > 0f && CoyoteTimer <= deltaTime;
                 CoyoteTimer = Mathf.Max(0f, CoyoteTimer - deltaTime);
+
+                if (coyoteExpired && !IsJumping)
+                    JumpsLeft--;
+            }
 
             if (JumpBufferTimer > 0f)
                 JumpBufferTimer = Mathf.Max(0f, JumpBufferTimer - deltaTime);

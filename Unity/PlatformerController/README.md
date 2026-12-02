@@ -11,8 +11,8 @@ A good-feeling jump needs coyote time, a jump buffer, variable height and faster
 **Designer-facing parameters.** Designers set jump height and time to apex, and the physics is calculated from those:
 
 ```csharp
-GravityStrength = -(2 * JumpHeight) / (JumpTimeToApex * JumpTimeToApex);   // g = -2h / t²
-JumpForce       = Mathf.Sqrt(2 * JumpHeight * Mathf.Abs(GravityStrength));  // v = √(2h|g|)
+GravityStrength => -(2 * JumpHeight) / (JumpTimeToApex * JumpTimeToApex);   // g = -2h / t²
+JumpForce       => Mathf.Sqrt(2 * JumpHeight * Mathf.Abs(GravityStrength));  // v = √(2h|g|)
 ```
 
 **Each class has one job:**
